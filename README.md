@@ -1,392 +1,214 @@
-# AutoPipe - Automatisierte LLM-Pipeline für vLLM
+# AutoPipe - Automatisierte LLM-Pipeline mit universeller Dataset-Unterstützung
 
 ## Überblick
 
-AutoPipe ist ein automatisiertes System für das End-to-End Finetuning, die Quantisierung und Bereitstellung von Large Language Models (LLMs) mit starkem Fokus auf vLLM-Kompatibilität.
+AutoPipe ist eine moderne, vollständig automatisierte Pipeline für Large Language Model (LLM) Finetuning und Quantisierung mit besonderem Fokus auf **universelle Dataset-Kompatibilität** und **vLLM-Integration**.
 
-Das System bietet eine vollständig automatisierte Pipeline, die:
-
-1. **Datensätze automatisch vorbereitet** (aus Rohdaten oder Hugging Face)
-2. **Finetuning mit Unsloth** durchführt (`load_in_4bit = False` für vLLM-Kompatibilität)
-3. **AWQ/GPTQ-Quantisierung** für effiziente Inferenz
-4. **vLLM-kompatible Modelle** ausgibt
+**Kern-Features:**
+- 🚀 **Universelle Dataset-Transformation**: Automatische Erkennung und Konvertierung beliebiger Dataset-Strukturen
+- ⚡ **Moderne ML-Stack**: PyTorch 2.7.1, TRL 0.19.1, vLLM LLM-Compressor 0.6.0
+- 🎯 **Ein-Befehl-Pipeline**: `python -m autopipe run --config config.yaml`
+- 🛠️ **Windows-optimiert**: Vollständig getestet auf Windows mit CUDA
 
 ## Hauptmerkmale
 
-- ✅ **Vollautomatisiert**: Komplette Pipeline von Daten bis zum fertigen Modell
-- ✅ **vLLM-kompatibel**: Spezielle Konfiguration für optimale vLLM-Unterstützung
-- ✅ **Unsloth-Integration**: Effizientes Finetuning ohne 4-Bit-Quantisierung
-- ✅ **AWQ/GPTQ-Quantisierung**: 4-Bit-Quantisierung für Produktionsumgebungen
-- ✅ **CLI und Python-API**: Flexible Nutzung über Kommandozeile oder Code
-- ✅ **Konfigurierbar**: YAML/JSON-basierte Konfiguration
-- ✅ **Monitoring**: Detailliertes Logging und Progress-Tracking
+- ✅ **Universelle Dataset-Unterstützung**: Funktioniert mit beliebigen Hugging Face Datasets automatisch
+- ✅ **Moderne TRL-Integration**: Windows-kompatibles Fine-tuning mit TRL 0.19.1
+- ✅ **vLLM LLM-Compressor**: Moderne AWQ-Quantisierung (AutoAWQ-Nachfolger)
+- ✅ **Automatische Format-Erkennung**: 6+ verschiedene Dataset-Strukturen automatisch erkannt
+- ✅ **CLI-First Design**: Einfache Konfiguration über YAML-Dateien
+- ✅ **Robuste Fehlerbehandlung**: Umfassendes Logging und Debugging
+- ✅ **Production-Ready**: Getestet mit Qwen2.5, OpenLegalData und anderen
 
 ## Installation
 
-### Basis-Installation
+### Schnell-Installation (Empfohlen)
 
 ```powershell
-# Python-Umgebung aktivieren
+# 1. Python venv aktivieren
 .venv\Scripts\activate
 
-# AutoPipe installieren (aus dem Projektverzeichnis)
+# 2. Moderne ML-Stack installieren
+uv pip install torch==2.7.1+cu118 torchvision==0.22.1+cu118 torchaudio==2.7.1+cu118 --index-url https://download.pytorch.org/whl/cu118
+uv pip install transformers==4.54.0 datasets==3.6.0 accelerate==1.9.0
+uv pip install peft==0.14.0 trl==0.19.1
+uv pip install llmcompressor==0.6.0 numpy==1.26.4
+uv pip install pandas pyyaml psutil hf-xet
+
+# 3. AutoPipe installieren
 uv pip install -e .
 ```
 
-### Erweiterte Installation
+### System-Anforderungen
 
-```powershell
-# Mit Quantisierung-Support
-uv pip install -e ".[quantization]"
-
-# Mit Unsloth-Support
-uv pip install -e ".[unsloth]"
-
-# Vollständige Installation
-uv pip install -e ".[all]"
-```
-
-### Manuelle Installation von Spezial-Paketen
-
-> **⚠️ WICHTIGER HINWEIS:** AutoAWQ ist seit 2025 deprecated und wurde in vLLM integriert.  
-> **Neue AWQ-Quantisierung erfolgt über vLLM's LLM-Compressor:** https://github.com/vllm-project/llm-compressor
-
-```powershell
-# MODERNE Installation mit vLLM LLM-Compressor (EMPFOHLEN)
-
-# 1. PyTorch mit CUDA-Support (beliebige Version ab 2.3.1)
-uv pip install torch==2.3.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-
-# 2. vLLM LLM-Compressor für moderne AWQ/GPTQ-Quantisierung
-uv pip install llmcompressor
-
-# 3. AutoGPTQ für Legacy GPTQ-Support (optional)
-uv pip install auto-gptq --no-build-isolation
-
-# 4. Unsloth für effizientes Finetuning
-uv pip install "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git"
-
-# 5. Core ML-Bibliotheken
-uv pip install transformers==4.51.3 datasets accelerate
-
-# 6. AutoPipe installieren
-uv pip install -e .
-```
-
-```powershell
-# LEGACY: Separate Umgebungen (falls AutoAWQ benötigt wird)
-# ⚠️ AutoAWQ ist deprecated - nutzen Sie vLLM's LLM-Compressor!
-
-# 1. Basis-Umgebung für Finetuning (.venv-main)
-uv venv .venv-main
-.venv-main\Scripts\activate
-uv pip install torch==2.3.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-uv pip install auto-gptq --no-build-isolation
-uv pip install "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git"
-uv pip install transformers==4.51.3 datasets accelerate
-uv pip install -e .
-
-# 2. vLLM-Umgebung für moderne AWQ-Quantisierung (.venv-vllm)
-uv venv .venv-vllm
-.venv-vllm\Scripts\activate
-uv pip install torch==2.3.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-uv pip install vllm llm-compressor
-uv pip install transformers==4.51.3 datasets
-uv pip install -e .
-```
+- **Python**: 3.10+
+- **GPU**: CUDA 11.8+ kompatible GPU (RTX 4060/4080+ empfohlen)
+- **VRAM**: Minimum 8GB (für 0.5B-7B Modelle)
+- **Betriebssystem**: Windows 10/11 (vollständig getestet)
 
 ## Schnellstart
 
-### 1. Standard-Konfiguration erstellen
+### 1. Beispiel-Konfiguration erstellen
 
-```powershell
-python -m autopipe create-config --output config.yaml --model "microsoft/DialoGPT-medium"
-```
-
-### 2. Konfiguration anpassen
-
-Bearbeiten Sie `config.yaml` nach Ihren Anforderungen:
+AutoPipe enthält bereits eine vollständige `config.yaml` für Qwen2.5-0.5B + OpenLegalData:
 
 ```yaml
+# config.yaml - Bereits funktionsbereit!
 model:
-  base_model_name: "microsoft/DialoGPT-medium"
+  base_model_name: "Qwen/Qwen2.5-0.5B"
   model_max_length: 2048
-  load_in_4bit: false  # Wichtig für vLLM!
-  dtype: "bfloat16"
+  load_in_4bit: false
+  dtype: "float16"
+  trust_remote_code: true
 
 data:
-  train_data_path: "./data/training_data.json"
-  # oder Hugging Face Dataset
-  hf_dataset_name: "OpenAssistant/oasst1"
-  # oder OpenLegalData für deutsches Legal Fine-tuning
   hf_dataset_name: "harshildarji/openlegaldata"
-  dataset_split: "train"
+  dataset_split: "main"
   validation_split: 0.1
-  max_samples: 1000
+  max_samples: 2000
 
 finetune:
-  output_dir: "./models/finetuned"
+  output_dir: "./models/qwen2.5-0.5b-legal-finetuned"
   num_train_epochs: 3
-  per_device_train_batch_size: 2
-  gradient_accumulation_steps: 4
-  learning_rate: 2e-4
-  lora_r: 16
-  lora_alpha: 32
+  learning_rate: 0.00005
+  lora_r: 32
+  lora_alpha: 64
 
 quantize:
-  quantization_method: "llm-compressor-awq"  # Modern: vLLM LLM-Compressor AWQ
-  # quantization_method: "gptq"  # Alternative: Klassisches GPTQ
-  output_dir: "./models/quantized"
-  calibration_dataset_size: 512
+  quantization_method: "llm-compressor-awq"
+  output_dir: "./models/qwen2.5-0.5b-legal-awq"
 
 run_finetuning: true
 run_quantization: true
 ```
 
-### 3. Pipeline ausführen
+### 2. Pipeline starten
 
 ```powershell
-# Standard Pipeline
-python -m autopipe run --config config.yaml
-
-# Deutsches Legal Fine-tuning mit OpenLegalData
-python -m autopipe finetune --legal --model "Qwen/Qwen2.5-0.5B" --output-dir "./models/legal-finetuned"
-
-# Mit anschließender Quantisierung
 python -m autopipe run --config config.yaml
 ```
 
-## CLI-Befehle
+**Das war's!** AutoPipe erkennt automatisch die Dataset-Struktur und startet das Training.
 
-### Vollständige Pipeline
+## Universelle Dataset-Unterstützung
 
-```powershell
-# Pipeline aus Konfiguration ausführen
-python -m autopipe run --config config.yaml --save-results results.json
+AutoPipe's **Killer-Feature** ist die automatische Erkennung und Transformation beliebiger Dataset-Formate:
+
+### Automatisch unterstützte Formate
+
+1. **Text-Felder**: `text`, `content`, `message`
+2. **Instruction-Response**: `instruction` + `response` 
+3. **Question-Answer**: `question` + `answer`
+4. **Input-Output**: `input` + `output`
+5. **OpenLegalData**: `tatbestand`, `gründe`, `entscheidungsgründe`
+6. **Automatische Erkennung**: Beliebige Text-Felder
+
+### Beispiel-Datasets (alle automatisch unterstützt)
+
+```yaml
+# OpenLegalData (Deutsches Recht)
+data:
+  hf_dataset_name: "harshildarji/openlegaldata"
+  dataset_split: "main"
+
+# OpenAssistant (Instruction-Response)
+data:
+  hf_dataset_name: "OpenAssistant/oasst1"
+  dataset_split: "train"
+
+# Beliebiges Custom Dataset
+data:
+  hf_dataset_name: "your-username/your-dataset"
+  dataset_split: "train"
 ```
 
-### Nur Finetuning
+**Einfach Dataset-Namen ändern - AutoPipe erkennt das Format automatisch!**
 
-```powershell
-# Mit lokalen Daten
-python -m autopipe finetune --model "microsoft/DialoGPT-medium" --data "./data/training.json" --output-dir "./models/finetuned" --epochs 3
+## Technische Details
 
-# Mit Hugging Face Dataset
-python -m autopipe finetune --model "microsoft/DialoGPT-medium" --hf-dataset "OpenAssistant/oasst1" --output-dir "./models/finetuned"
+### Moderne ML-Stack
+
+- **PyTorch 2.7.1**: Neueste Version mit RMSNorm-Unterstützung für Qwen2.5
+- **TRL 0.19.1**: Windows-kompatibles Fine-tuning ohne Unsloth-Abhängigkeit
+- **vLLM LLM-Compressor 0.6.0**: Nachfolger von AutoAWQ für moderne Quantisierung
+- **Transformers 4.54.0**: Aktuelle HuggingFace Transformers
+- **NumPy 1.26.4**: Stabile Version (2.x bricht LLM-Compressor!)
+
+### Architektur
+
+```text
+AutoPipe Pipeline:
+├── Dataset Loader → Universelle Format-Erkennung
+├── Data Processor → Automatische Text-Transformation  
+├── Fine-Tuner → TRL SFTTrainer mit LoRA
+├── Quantizer → vLLM LLM-Compressor AWQ
+└── Export → vLLM-kompatible Modelle
 ```
 
-### Nur Quantisierung
+### Unterstützte Modelle
 
-```powershell
-# Moderne AWQ-Quantisierung mit vLLM LLM-Compressor (EMPFOHLEN)
-python -m autopipe quantize --model-path "./models/finetuned" --method llm-compressor-awq --output-dir "./models/quantized"
-
-# GPTQ-Quantisierung (stabil, unterstützt von beiden Systemen)
-python -m autopipe quantize --model-path "./models/finetuned" --method gptq --output-dir "./models/quantized"
-
-# Legacy AutoAWQ-Quantisierung (deprecated seit 2025)
-# python -m autopipe quantize --model-path "./models/finetuned" --method autoawq --output-dir "./models/quantized"
-
-# GPTQ-Quantisierung mit benutzerdefinierten Kalibrierungsdaten
-python -m autopipe quantize --model-path "./models/finetuned" --method gptq --calibration-data "./data/calibration.json"
-```
-
-### Hilfsfunktionen
-
-```powershell
-# Konfiguration validieren
-python -m autopipe validate --config config.yaml
-
-# Systeminformationen anzeigen
-python -m autopipe info
-```
-
-## Datenformate
-
-### Instruction-Tuning Format
-
-```json
-[
-  {
-    "instruction": "Erkläre die Relativitätstheorie",
-    "response": "Die Relativitätstheorie von Einstein..."
-  },
-  {
-    "instruction": "Was ist Machine Learning?",
-    "input": "Bitte einfach erklären",
-    "response": "Machine Learning ist..."
-  }
-]
-```
-
-### Text-Format (wird automatisch formatiert)
-
-```json
-[
-  {
-    "text": "### Instruction:\nErkläre die Relativitätstheorie\n\n### Response:\nDie Relativitätstheorie..."
-  }
-]
-```
+- **Qwen2.5** (0.5B - 72B): Kompatibel
+- **Llama 3/3.1** (alle Größen): Kompatibel  
+- **Mistral** (7B+): Unterstützt
+- **Gemma** (2B+): Funktional
+- **Beliebige HuggingFace-Modelle**: Meist kompatibel
 
 ## Python-API
 
 ```python
 from autopipe import Pipeline, ConfigManager
 
-# Konfiguration erstellen
-config_manager = ConfigManager()
-config = config_manager.create_default_config()
+# Standard-Konfiguration laden
+config = ConfigManager.load_config("config.yaml")
 
-# Anpassungen
-config.model.base_model_name = "microsoft/DialoGPT-medium"
-config.data.hf_dataset_name = "OpenAssistant/oasst1"
-
-# Pipeline ausführen
+# Pipeline erstellen und ausführen
 pipeline = Pipeline(config)
 results = pipeline.run()
 
-print(f"Finetunetes Modell: {results['finetuning']['model_path']}")
-print(f"Quantisiertes Modell: {results['quantization']['quantized_model_path']}")
+print(f"✅ Modell trainiert: {results.finetuning.model_path}")
+print(f"✅ AWQ quantisiert: {results.quantization.quantized_path}")
 ```
 
 ## vLLM-Integration
 
-Das System ist speziell für vLLM optimiert:
-
-### 1. Finetuning-Kompatibilität
-
-- `load_in_4bit = False` während des Trainings
-- Merged Model Export in 16-Bit/bfloat16
-- Kompatible LoRA-Konfiguration
-
-### 2. Quantisierte Modelle mit vLLM laden
+Fertige Modelle direkt in vLLM laden:
 
 ```python
-from vllm import LLM
+from vllm import LLM, SamplingParams
 
-# GPTQ-quantisiertes Modell (empfohlen)
+# AWQ-quantisiertes Modell laden
 llm = LLM(
-    model="./models/quantized",
-    quantization="gptq",
+    model="./models/qwen2.5-0.5b-legal-awq",
+    quantization="awq",
     dtype="auto"
 )
 
-# AWQ-quantisiertes Modell (falls verfügbar)
-# llm = LLM(
-#     model="./models/quantized",
-#     quantization="awq", 
-#     dtype="auto"
-# )
-
 # Inferenz
-outputs = llm.generate(["Erkläre Machine Learning"], sampling_params=SamplingParams(max_tokens=100))
+prompts = ["Analysiere diesen Rechtsfall: ..."]
+outputs = llm.generate(prompts, SamplingParams(max_tokens=512))
 ```
-
-## Verzeichnisstruktur
-
-```
-autopipe/
-├── core/               # Kern-Pipeline und Konfiguration
-│   ├── pipeline.py     # Hauptpipeline-Manager
-│   └── config_manager.py # Konfigurationsverwaltung
-├── data/               # Datensatz-Verarbeitung
-│   └── processor.py    # Dataset-Loader und -Formatter
-├── finetune/           # Finetuning mit Unsloth
-│   └── unsloth_trainer.py
-├── quantize/           # AWQ/GPTQ-Quantisierung
-│   └── awq_quantizer.py
-├── utils/              # Hilfsfunktionen
-│   └── logging.py      # Logging und Monitoring
-├── cli.py              # Command Line Interface
-└── __main__.py         # CLI Entry Point
-```
-
-## Konfigurationsoptionen
-
-### Modell-Konfiguration
-
-- `base_model_name`: Hugging Face Modellname oder lokaler Pfad
-- `model_max_length`: Maximale Sequenzlänge
-- `load_in_4bit`: **Immer `false` für vLLM-Kompatibilität**
-- `dtype`: Datentyp (`"bfloat16"` oder `"float16"`)
-
-### Finetuning-Konfiguration
-
-- `num_train_epochs`: Anzahl Trainingsepochen
-- `per_device_train_batch_size`: Batch-Größe pro GPU
-- `gradient_accumulation_steps`: Gradient-Akkumulation
-- `learning_rate`: Lernrate
-- `lora_r`, `lora_alpha`, `lora_dropout`: LoRA-Parameter
-
-### Quantisierungs-Konfiguration
-
-- `quantization_method`: `"gptq"` (empfohlen, stabil) oder `"vllm-awq"` (modern, requires vLLM)
-- `calibration_dataset_size`: Größe des Kalibrierungsdatensatzes
-- `use_training_data_for_calibration`: Training-Daten für Kalibrierung nutzen
-
-> **Hinweis:** Legacy `"awq"` ist seit 2025 deprecated. Nutzen Sie `"vllm-awq"` für moderne AWQ-Quantisierung.
-
-## GPU-Anforderungen
-
-### Mindestanforderungen
-
-- **Finetuning**: 8-16 GB VRAM (abhängig von Modellgröße)
-- **Quantisierung**: 4-8 GB VRAM
-- **CUDA-kompatible GPU** (RTX 3080/4080 oder besser empfohlen)
-
-### Optimierung
-
-- Batch-Größe reduzieren bei wenig VRAM
-- Gradient-Checkpointing aktiviert (automatisch)
-- Mixed Precision Training (bfloat16/float16)
 
 ## Fehlerbehebung
 
 ### Häufige Probleme
 
-1. **AutoAWQ ist deprecated (seit 2025)**
-   ```powershell
-   # AutoAWQ wird nicht mehr maintaint - nutzen Sie vLLM's LLM-Compressor
-   # Letzte getestete Konfiguration: PyTorch 2.6.0, Transformers 4.51.3
-   
-   # Modern: vLLM/llm-compressor installieren
-   uv pip install vllm llm-compressor
-   
-   # Legacy: Falls AutoAWQ trotzdem benötigt wird
-   uv pip install torch==2.6.0 transformers==4.51.3
-   uv pip install autoawq --no-build-isolation
-   ```
+1. **CUDA-Speicher-Fehler**
+   - `max_samples` in config.yaml reduzieren
+   - `per_device_train_batch_size` verkleinern
 
-2. **PyTorch-Versionskonflikte**
-   ```powershell
-   # Bei Fehlern: Komplett neu installieren
-   uv pip uninstall torch torchvision torchaudio autoawq unsloth bitsandbytes
-   # Dann obige Reihenfolge befolgen
-   ```
+2. **Dataset-Format nicht erkannt**
+   - AutoPipe zeigt verfügbare Felder im Log
+   - Manuell `text_column` in config.yaml setzen
 
-3. **CUDA-Probleme**
-   - PyTorch-CUDA-Version prüfen: `python -c "import torch; print(torch.version.cuda)"`
-   - Entsprechende PyTorch-Version installieren
-
-4. **Speicher-Probleme**
-   - Batch-Größe reduzieren
-   - `max_samples` in der Konfiguration setzen
+3. **Mixed Precision Probleme**
+   - AutoPipe verwendet Float32 für Stabilität
+   - Bei Problemen `dtype: "float32"` setzen
 
 ### Debug-Logging
 
 ```powershell
 python -m autopipe run --config config.yaml --log-level DEBUG
 ```
-
-## Roadmap
-
-- [ ] **Web-Interface** mit Streamlit/Gradio
-- [ ] **Docker-Container** für einfache Bereitstellung
-- [ ] **Multi-GPU-Training** Support
-- [ ] **Weitere Quantisierungsformate** (GGUF, etc.)
-- [ ] **Automatische Hyperparameter-Optimierung**
-- [ ] **Model-Evaluation-Pipeline**
 
 ## Lizenz
 

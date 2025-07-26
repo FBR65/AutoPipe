@@ -1,0 +1,63 @@
+# Produktions-Konfiguration für große Modelle
+# ==========================================
+# 
+# Optimiert für leistungsstarke Hardware und große Datensätze.
+
+model:
+  base_model_name: "mistralai/Mistral-7B-v0.1"
+  model_max_length: 4096
+  load_in_4bit: false
+  dtype: "bfloat16"
+
+data:
+  hf_dataset_name: "OpenAssistant/oasst2"
+  dataset_split: "train"
+  validation_split: 0.05
+  # Keine Begrenzung für Produktionsumgebung
+  max_samples: null
+
+finetune:
+  output_dir: "./models/production_finetuned"
+  
+  # Längeres Training für bessere Qualität
+  num_train_epochs: 5
+  per_device_train_batch_size: 1  # Reduziert für große Modelle
+  gradient_accumulation_steps: 8  # Erhöht für effektive Batch-Größe
+  warmup_steps: 100
+  learning_rate: 1e-4  # Konservativer für große Modelle
+  
+  bf16: true
+  optim: "adamw_8bit"
+  weight_decay: 0.01
+  
+  # LoRA für 7B-Modell
+  lora_r: 64
+  lora_alpha: 128
+  lora_dropout: 0.1
+  lora_target_modules:
+    - "q_proj"
+    - "v_proj"
+    - "k_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  
+  logging_steps: 10
+  seed: 42
+
+quantize:
+  quantization_method: "awq"
+  output_dir: "./models/production_quantized"
+  
+  # Größerer Kalibrierungsdatensatz für bessere Qualität
+  calibration_dataset_size: 2048
+  use_training_data_for_calibration: true
+
+run_finetuning: true
+run_quantization: true
+cleanup_intermediate: true  # Speicherplatz sparen
+
+workspace_dir: "./workspace_production"
+models_dir: "./models_production"
+datasets_dir: "./datasets_production"

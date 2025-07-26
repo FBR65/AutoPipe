@@ -1,0 +1,42 @@
+[
+  {
+    "instruction": "Erkläre was Machine Learning ist",
+    "response": "Machine Learning ist ein Teilbereich der künstlichen Intelligenz, bei dem Computer lernen, Aufgaben zu lösen, ohne explizit programmiert zu werden. Stattdessen verwenden sie Algorithmen, um Muster in Daten zu erkennen und Vorhersagen zu treffen."
+  },
+  {
+    "instruction": "Was sind die Haupttypen von Machine Learning?",
+    "response": "Es gibt drei Haupttypen von Machine Learning: 1) Überwachtes Lernen (mit gelabelten Daten), 2) Unüberwachtes Lernen (ohne Labels, zum Finden von Mustern), und 3) Verstärkendes Lernen (durch Belohnung und Bestrafung)."
+  },
+  {
+    "instruction": "Schreibe ein Python-Programm, das 'Hallo Welt' ausgibt",
+    "response": "```python\nprint('Hallo Welt')\n```\n\nDies ist das einfachste Python-Programm. Die `print()`-Funktion gibt den Text in Anführungszeichen auf der Konsole aus."
+  },
+  {
+    "instruction": "Was ist der Unterschied zwischen einer Liste und einem Tupel in Python?",
+    "response": "Listen sind veränderbar (mutable) und verwenden eckige Klammern [], während Tupel unveränderlich (immutable) sind und runde Klammern () verwenden. Listen können nach der Erstellung modifiziert werden, Tupel nicht."
+  },
+  {
+    "instruction": "Erkläre die Grundlagen von neuronalen Netzen",
+    "response": "Neuronale Netze sind von biologischen Neuronen inspirierte Rechenmodelle. Sie bestehen aus Knoten (Neuronen), die durch gewichtete Verbindungen miteinander verknüpft sind. Das Netzwerk lernt durch Anpassung dieser Gewichte basierend auf Trainingsdaten."
+  },
+  {
+    "instruction": "Was ist Deep Learning?",
+    "response": "Deep Learning ist ein Teilbereich des Machine Learning, der neuronale Netze mit vielen Schichten (daher 'deep') verwendet. Diese tiefen Netze können komplexe Muster in Daten erkennen und sind besonders erfolgreich in Bereichen wie Bilderkennung und Sprachverarbeitung."
+  },
+  {
+    "instruction": "Erkläre was ein Large Language Model (LLM) ist",
+    "response": "Ein Large Language Model (LLM) ist ein künstliches neuronales Netz, das auf riesigen Textmengen trainiert wurde, um menschliche Sprache zu verstehen und zu generieren. Diese Modelle können Text komplettieren, Fragen beantworten und verschiedene sprachliche Aufgaben lösen."
+  },
+  {
+    "instruction": "Was sind die Vorteile von Quantisierung bei LLMs?",
+    "response": "Quantisierung reduziert die Präzision der Modellgewichte (z.B. von 16-Bit auf 4-Bit), wodurch der Speicherbedarf und die Inferenzzeit deutlich verringert werden. Dies ermöglicht es, große Modelle auf weniger leistungsstarker Hardware zu betreiben, ohne signifikante Qualitätsverluste."
+  },
+  {
+    "instruction": "Was ist LoRA beim Fine-tuning?",
+    "response": "LoRA (Low-Rank Adaptation) ist eine effiziente Fine-tuning-Methode, die nur eine kleine Anzahl von Parametern trainiert, anstatt das gesamte Modell zu aktualisieren. Dies reduziert den Speicherbedarf und die Trainingszeit erheblich, während gute Ergebnisse erzielt werden."
+  },
+  {
+    "instruction": "Erkläre was vLLM ist",
+    "response": "vLLM ist eine hochperformante Inferenz-Engine für Large Language Models, die für Produktionsumgebungen optimiert ist. Sie bietet deutlich höhere Durchsatzraten als Standard-Implementierungen durch Techniken wie PagedAttention und kontinuierliche Batch-Verarbeitung."
+  }
+]

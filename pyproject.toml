@@ -1,0 +1,55 @@
+[project]
+name = "autopipe"
+version = "0.1.0"
+description = "Automatisierte LLM-Pipeline für vLLM - Finetuning und Quantisierung"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    # Core dependencies
+    "torch>=2.0.0",
+    "transformers>=4.35.0",
+    "datasets>=2.14.0",
+    "accelerate>=0.24.0",
+    "peft>=0.6.0",
+    "trl>=0.7.0",
+    
+    # Data processing
+    "pandas>=1.5.0",
+    "numpy>=1.24.0",
+    
+    # Configuration
+    "pyyaml>=6.0",
+    
+    # System monitoring
+    "psutil>=5.9.0",
+    
+    # Optional quantization libraries (to be installed separately)
+    # "auto-gptq>=0.4.0",  # For GPTQ quantization
+    # "autoawq>=0.1.0",    # For AWQ quantization
+    # "unsloth[conda]",    # For efficient finetuning
+]
+
+[project.optional-dependencies]
+quantization = [
+    "auto-gptq>=0.4.0",
+    "autoawq>=0.1.0",
+]
+unsloth = [
+    "unsloth[conda]",
+]
+all = [
+    "auto-gptq>=0.4.0",
+    "autoawq>=0.1.0",
+    "unsloth[conda]",
+]
+
+[project.scripts]
+autopipe = "autopipe.cli:main"
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["autopipe*"]

@@ -1,0 +1,85 @@
+# Beispiel-Konfiguration für AutoPipe
+# ==================================
+# 
+# Diese Konfiguration zeigt eine vollständige Pipeline mit Finetuning und Quantisierung
+# für ein mittelgroßes Modell.
+
+model:
+  base_model_name: "microsoft/DialoGPT-medium"
+  model_max_length: 2048
+  load_in_4bit: false  # Wichtig für vLLM-Kompatibilität!
+  dtype: "bfloat16"
+
+data:
+  # Option 1: Lokale Datei
+  train_data_path: "./data/training_data.json"
+  
+  # Option 2: Hugging Face Dataset (auskommentiert)
+  # hf_dataset_name: "OpenAssistant/oasst1"
+  # dataset_split: "train"
+  
+  validation_split: 0.1
+  max_samples: 1000  # Begrenzt für Testzwecke
+  
+  instruction_template: |
+    ### Instruction:
+    {instruction}
+
+    ### Response:
+    {response}
+
+finetune:
+  output_dir: "./models/finetuned"
+  
+  # Training-Parameter
+  num_train_epochs: 3
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+  warmup_steps: 10
+  learning_rate: 2e-4
+  
+  # Precision
+  fp16: false
+  bf16: true
+  
+  # Optimierung
+  optim: "adamw_8bit"
+  weight_decay: 0.01
+  lr_scheduler_type: "linear"
+  
+  # LoRA-Parameter
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.1
+  lora_target_modules:
+    - "q_proj"
+    - "v_proj"
+    - "k_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  
+  # Sonstiges
+  logging_steps: 1
+  seed: 42
+
+quantize:
+  quantization_method: "awq"  # oder "gptq"
+  output_dir: "./models/quantized"
+  
+  # Kalibrierung
+  calibration_dataset_size: 512
+  use_training_data_for_calibration: true
+  calibration_dataset_name: "wikitext"
+  calibration_split: "test"
+
+# Pipeline-Steuerung
+run_finetuning: true
+run_quantization: true
+cleanup_intermediate: false
+
+# Verzeichnisse
+workspace_dir: "./workspace"
+models_dir: "./models"
+datasets_dir: "./datasets"

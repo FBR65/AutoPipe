@@ -1,0 +1,43 @@
+# Nur Finetuning-Konfiguration
+# =============================
+# 
+# Diese Konfiguration führt nur das Finetuning durch.
+# Quantisierung ist deaktiviert.
+
+model:
+  base_model_name: "microsoft/DialoGPT-medium"
+  model_max_length: 1024
+  load_in_4bit: false
+  dtype: "bfloat16"
+
+data:
+  hf_dataset_name: "OpenAssistant/oasst1"
+  dataset_split: "train"
+  validation_split: 0.1
+  max_samples: 5000
+
+finetune:
+  output_dir: "./models/finetuned_only"
+  num_train_epochs: 5
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 2
+  learning_rate: 3e-4
+  bf16: true
+  
+  # Aggressiveres LoRA für bessere Anpassung
+  lora_r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+
+quantize:
+  # Quantisierung deaktiviert, aber Konfiguration für später
+  quantization_method: "awq"
+  output_dir: "./models/quantized"
+
+# Nur Finetuning aktivieren
+run_finetuning: true
+run_quantization: false
+
+workspace_dir: "./workspace"
+models_dir: "./models"
+datasets_dir: "./datasets"

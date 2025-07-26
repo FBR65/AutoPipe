@@ -48,15 +48,51 @@ uv pip install -e ".[all]"
 
 ### Manuelle Installation von Spezial-Paketen
 
+> **⚠️ WICHTIGER HINWEIS:** AutoAWQ ist seit 2025 deprecated und wurde in vLLM integriert.  
+> **Neue AWQ-Quantisierung erfolgt über vLLM's LLM-Compressor:** https://github.com/vllm-project/llm-compressor
+
 ```powershell
-# Unsloth (empfohlen via conda)
-uv pip install "unsloth[conda] @ git+https://github.com/unslothai/unsloth.git"
+# MODERNE Installation mit vLLM LLM-Compressor (EMPFOHLEN)
 
-# AutoAWQ für Quantisierung
-uv pip install autoawq
+# 1. PyTorch mit CUDA-Support (beliebige Version ab 2.3.1)
+uv pip install torch==2.3.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
 
-# AutoGPTQ für alternative Quantisierung
-uv pip install auto-gptq
+# 2. vLLM LLM-Compressor für moderne AWQ/GPTQ-Quantisierung
+uv pip install llmcompressor
+
+# 3. AutoGPTQ für Legacy GPTQ-Support (optional)
+uv pip install auto-gptq --no-build-isolation
+
+# 4. Unsloth für effizientes Finetuning
+uv pip install "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git"
+
+# 5. Core ML-Bibliotheken
+uv pip install transformers==4.51.3 datasets accelerate
+
+# 6. AutoPipe installieren
+uv pip install -e .
+```
+
+```powershell
+# LEGACY: Separate Umgebungen (falls AutoAWQ benötigt wird)
+# ⚠️ AutoAWQ ist deprecated - nutzen Sie vLLM's LLM-Compressor!
+
+# 1. Basis-Umgebung für Finetuning (.venv-main)
+uv venv .venv-main
+.venv-main\Scripts\activate
+uv pip install torch==2.3.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+uv pip install auto-gptq --no-build-isolation
+uv pip install "unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git"
+uv pip install transformers==4.51.3 datasets accelerate
+uv pip install -e .
+
+# 2. vLLM-Umgebung für moderne AWQ-Quantisierung (.venv-vllm)
+uv venv .venv-vllm
+.venv-vllm\Scripts\activate
+uv pip install torch==2.3.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+uv pip install vllm llm-compressor
+uv pip install transformers==4.51.3 datasets
+uv pip install -e .
 ```
 
 ## Schnellstart
@@ -80,8 +116,10 @@ model:
 
 data:
   train_data_path: "./data/training_data.json"
-  # oder
+  # oder Hugging Face Dataset
   hf_dataset_name: "OpenAssistant/oasst1"
+  # oder OpenLegalData für deutsches Legal Fine-tuning
+  hf_dataset_name: "harshildarji/openlegaldata"
   dataset_split: "train"
   validation_split: 0.1
   max_samples: 1000
@@ -96,7 +134,8 @@ finetune:
   lora_alpha: 32
 
 quantize:
-  quantization_method: "awq"
+  quantization_method: "llm-compressor-awq"  # Modern: vLLM LLM-Compressor AWQ
+  # quantization_method: "gptq"  # Alternative: Klassisches GPTQ
   output_dir: "./models/quantized"
   calibration_dataset_size: 512
 
@@ -107,6 +146,13 @@ run_quantization: true
 ### 3. Pipeline ausführen
 
 ```powershell
+# Standard Pipeline
+python -m autopipe run --config config.yaml
+
+# Deutsches Legal Fine-tuning mit OpenLegalData
+python -m autopipe finetune --legal --model "Qwen/Qwen2.5-0.5B" --output-dir "./models/legal-finetuned"
+
+# Mit anschließender Quantisierung
 python -m autopipe run --config config.yaml
 ```
 
@@ -132,8 +178,14 @@ python -m autopipe finetune --model "microsoft/DialoGPT-medium" --hf-dataset "Op
 ### Nur Quantisierung
 
 ```powershell
-# AWQ-Quantisierung
-python -m autopipe quantize --model-path "./models/finetuned" --method awq --output-dir "./models/quantized"
+# Moderne AWQ-Quantisierung mit vLLM LLM-Compressor (EMPFOHLEN)
+python -m autopipe quantize --model-path "./models/finetuned" --method llm-compressor-awq --output-dir "./models/quantized"
+
+# GPTQ-Quantisierung (stabil, unterstützt von beiden Systemen)
+python -m autopipe quantize --model-path "./models/finetuned" --method gptq --output-dir "./models/quantized"
+
+# Legacy AutoAWQ-Quantisierung (deprecated seit 2025)
+# python -m autopipe quantize --model-path "./models/finetuned" --method autoawq --output-dir "./models/quantized"
 
 # GPTQ-Quantisierung mit benutzerdefinierten Kalibrierungsdaten
 python -m autopipe quantize --model-path "./models/finetuned" --method gptq --calibration-data "./data/calibration.json"
@@ -213,12 +265,19 @@ Das System ist speziell für vLLM optimiert:
 ```python
 from vllm import LLM
 
-# AWQ-quantisiertes Modell
+# GPTQ-quantisiertes Modell (empfohlen)
 llm = LLM(
     model="./models/quantized",
-    quantization="awq",
+    quantization="gptq",
     dtype="auto"
 )
+
+# AWQ-quantisiertes Modell (falls verfügbar)
+# llm = LLM(
+#     model="./models/quantized",
+#     quantization="awq", 
+#     dtype="auto"
+# )
 
 # Inferenz
 outputs = llm.generate(["Erkläre Machine Learning"], sampling_params=SamplingParams(max_tokens=100))
@@ -262,9 +321,11 @@ autopipe/
 
 ### Quantisierungs-Konfiguration
 
-- `quantization_method`: `"awq"` oder `"gptq"`
+- `quantization_method`: `"gptq"` (empfohlen, stabil) oder `"vllm-awq"` (modern, requires vLLM)
 - `calibration_dataset_size`: Größe des Kalibrierungsdatensatzes
 - `use_training_data_for_calibration`: Training-Daten für Kalibrierung nutzen
+
+> **Hinweis:** Legacy `"awq"` ist seit 2025 deprecated. Nutzen Sie `"vllm-awq"` für moderne AWQ-Quantisierung.
 
 ## GPU-Anforderungen
 
@@ -284,14 +345,24 @@ autopipe/
 
 ### Häufige Probleme
 
-1. **Unsloth Import-Fehler**
+1. **AutoAWQ ist deprecated (seit 2025)**
    ```powershell
-   uv pip install "unsloth[conda] @ git+https://github.com/unslothai/unsloth.git"
+   # AutoAWQ wird nicht mehr maintaint - nutzen Sie vLLM's LLM-Compressor
+   # Letzte getestete Konfiguration: PyTorch 2.6.0, Transformers 4.51.3
+   
+   # Modern: vLLM/llm-compressor installieren
+   uv pip install vllm llm-compressor
+   
+   # Legacy: Falls AutoAWQ trotzdem benötigt wird
+   uv pip install torch==2.6.0 transformers==4.51.3
+   uv pip install autoawq --no-build-isolation
    ```
 
-2. **AutoAWQ/GPTQ Installation**
+2. **PyTorch-Versionskonflikte**
    ```powershell
-   uv pip install autoawq auto-gptq
+   # Bei Fehlern: Komplett neu installieren
+   uv pip uninstall torch torchvision torchaudio autoawq unsloth bitsandbytes
+   # Dann obige Reihenfolge befolgen
    ```
 
 3. **CUDA-Probleme**
@@ -320,14 +391,3 @@ python -m autopipe run --config config.yaml --log-level DEBUG
 ## Lizenz
 
 GNU Affero General Public License v3.0 (AGPL-3.0)
-
-## Beitrag
-
-Beiträge sind willkommen! Bitte erstellen Sie Issues oder Pull Requests auf GitHub.
-
-## Support
-
-Bei Fragen oder Problemen erstellen Sie bitte ein GitHub Issue mit:
-- Systemkonfiguration (`python -m autopipe info`)
-- Fehlermeldungen und Logs
-- Verwendete Konfiguration

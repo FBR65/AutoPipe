@@ -23,6 +23,7 @@ class ModelConfig:
     model_max_length: int = 2048
     load_in_4bit: bool = False
     dtype: str = "bfloat16"  # "float16" oder "bfloat16"
+    trust_remote_code: bool = False  # Für spezielle Modelle wie Qwen
 
 
 @dataclass
@@ -32,16 +33,32 @@ class FinetuneConfig:
     output_dir: str
     num_train_epochs: int = 3
     per_device_train_batch_size: int = 2
+    per_device_eval_batch_size: int = 2
     gradient_accumulation_steps: int = 4
     warmup_steps: int = 10
+    warmup_ratio: float = 0.1
     learning_rate: float = 2e-4
     fp16: bool = False
     bf16: bool = True
     logging_steps: int = 1
+    logging_strategy: str = "steps"
     optim: str = "adamw_8bit"
     weight_decay: float = 0.01
     lr_scheduler_type: str = "linear"
     seed: int = 42
+
+    # Evaluation
+    evaluation_strategy: str = "no"
+    eval_steps: int = 100
+    save_strategy: str = "steps"
+    save_steps: int = 200
+    save_total_limit: int = 3
+
+    # Memory optimization
+    gradient_checkpointing: bool = True
+    dataloader_pin_memory: bool = True
+    remove_unused_columns: bool = False
+    report_to: list = None
 
     # LoRA-spezifische Parameter
     lora_r: int = 16
@@ -59,6 +76,10 @@ class DataConfig:
     dataset_split: str = "train"
     validation_split: float = 0.1
     max_samples: Optional[int] = None
+    text_column: str = "text"
+    max_length: int = 2048
+    truncation: bool = True
+    padding: str = "max_length"
     instruction_template: str = (
         "### Instruction:\n{instruction}\n\n### Response:\n{response}"
     )
@@ -71,9 +92,15 @@ class QuantizeConfig:
     quantization_method: str = "awq"  # "awq" oder "gptq"
     output_dir: str = ""
     calibration_dataset_size: int = 512
-    calibration_dataset_name: str = "wikitext"
+    calibration_sequence_length: int = 2048
     use_training_data_for_calibration: bool = True
+    calibration_dataset_name: str = "wikitext"
     calibration_split: str = "test"
+    w_bit: int = 4
+    q_group_size: int = 128
+    zero_point: bool = True
+    batch_size: int = 1
+    device_map: str = "auto"
 
 
 @dataclass
@@ -94,6 +121,14 @@ class PipelineConfig:
     workspace_dir: str = "./workspace"
     models_dir: str = "./models"
     datasets_dir: str = "./datasets"
+
+    # Logging
+    log_level: str = "INFO"
+    log_file: Optional[str] = None
+
+    # Optional sections (können None sein)
+    legal_training: Optional[dict] = None
+    hardware: Optional[dict] = None
 
 
 class ConfigManager:

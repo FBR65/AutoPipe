@@ -6,7 +6,7 @@ Ein automatisiertes System für Finetuning, Quantisierung und Bereitstellung von
 mit Fokus auf vLLM-Kompatibilität.
 
 Core-Module:
-- finetune: Automatisiertes Finetuning mit Unsloth
+- finetune: Automatisiertes Finetuning mit TRL (Windows-kompatibel)
 - quantize: AWQ-Quantisierung für vLLM-Kompatibilität
 - data: Datensatz-Vorbereitung und -Verwaltung
 - config: Konfigurationsmanagement
@@ -18,5 +18,6 @@ __author__ = "AutoPipe Development Team"
 
 from .core.pipeline import Pipeline
 from .core.config_manager import ConfigManager
+from .finetune import AutoPipeFineTuner
 
-__all__ = ["Pipeline", "ConfigManager"]
+__all__ = ["Pipeline", "ConfigManager", "AutoPipeFineTuner"]

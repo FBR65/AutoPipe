@@ -1,0 +1,124 @@
+# AutoPipe Konfiguration für Qwen2.5-0.5B + OpenLegalData
+# =============================================================
+# Deutsches Legal Fine-tuning mit modernem vLLM LLM-Compressor AWQ
+
+# Modell-Konfiguration
+model:
+  base_model_name: "Qwen/Qwen2.5-0.5B"
+  model_max_length: 2048
+  load_in_4bit: false  # TRL/Transformers: Für vLLM-Kompatibilität deaktiviert
+  dtype: "float16"  # Geändert von bfloat16 wegen AMP-Kompatibilitätsproblem
+  trust_remote_code: true  # Für Qwen-Modelle erforderlich
+
+# Datensatz-Konfiguration
+data:
+  # OpenLegalData für deutsches Legal Fine-tuning
+  hf_dataset_name: "harshildarji/openlegaldata"
+  dataset_split: "main"  # OpenLegalData verwendet 'main' statt 'train'
+  validation_split: 0.1
+  max_samples: 2000  # Angepasst für 0.5B Modell
+  
+  # Datenformat-Konfiguration
+  text_column: "text"
+  instruction_template: "### Instruktion:\n{instruction}\n\n### Antwort:\n{response}"
+  
+  # Preprocessing
+  max_length: 2048
+  truncation: true
+  padding: "max_length"
+
+# Finetuning-Konfiguration (optimiert für 0.5B Modell)
+finetune:
+  output_dir: "./models/qwen2.5-0.5b-legal-finetuned"
+  
+  # Training-Parameter
+  num_train_epochs: 3
+  per_device_train_batch_size: 4  # Größer für kleineres Modell
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 2
+  
+  # Optimizer-Einstellungen
+  learning_rate: 0.00005  # Etwas höher für kleineres Modell (5e-5 als explizite Float)
+  weight_decay: 0.01
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.1
+  
+  # LoRA-Konfiguration
+  lora_r: 32  # Höher für bessere Performance bei kleinem Modell
+  lora_alpha: 64
+  lora_dropout: 0.1
+  lora_target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+  
+  # Speicher-Optimierung
+  gradient_checkpointing: true
+  dataloader_pin_memory: true
+  remove_unused_columns: false
+  
+  # Evaluation
+  evaluation_strategy: "steps"
+  eval_steps: 100
+  save_strategy: "steps"
+  save_steps: 200
+  save_total_limit: 3
+  
+  # Logging
+  logging_strategy: "steps"
+  logging_steps: 50
+  report_to: []  # Kein Wandb/TensorBoard
+
+# AWQ-Quantisierungs-Konfiguration (moderne vLLM-Methode)
+quantize:
+  quantization_method: "llm-compressor-awq"  # Modern: vLLM LLM-Compressor
+  output_dir: "./models/qwen2.5-0.5b-legal-awq"
+  
+  # Kalibrierungs-Einstellungen
+  calibration_dataset_size: 512
+  use_training_data_for_calibration: true
+  calibration_sequence_length: 2048
+  
+  # AWQ-spezifische Parameter
+  w_bit: 4  # 4-Bit Quantisierung
+  q_group_size: 128
+  zero_point: true
+  
+  # Performance-Optimierung
+  batch_size: 1  # Für Kalibrierung
+  device_map: "auto"
+
+# Pipeline-Steuerung
+run_finetuning: true
+run_quantization: true
+
+# Ausgabe-Verzeichnisse
+workspace_dir: "./workspace"
+models_dir: "./models"
+datasets_dir: "./datasets"
+
+# Logging-Konfiguration
+log_level: "INFO"
+log_file: "./logs/qwen2.5-legal-pipeline.log"
+
+# Spezielle Einstellungen für deutsches Legal-Training
+legal_training:
+  # Dataset-spezifische Anpassungen
+  focus_on_legal_concepts: true
+  preserve_citations: true
+  handle_legal_formatting: true
+  
+  # Performance-Monitoring
+  track_legal_accuracy: true
+  save_intermediate_checkpoints: true
+
+# Hardware-Optimierung
+hardware:
+  # GPU-Einstellungen
+  use_cuda: true
+  mixed_precision: "bf16"  # Für moderne GPUs
+  
+  # Speicher-Management
+  max_memory_usage: 0.9  # 90% GPU-Speicher
+  empty_cache_steps: 100
+  
+  # Multi-GPU (falls verfügbar)
+  ddp_find_unused_parameters: false
+  dataloader_num_workers: 4

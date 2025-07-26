@@ -50,9 +50,10 @@ def run_pipeline_command(args) -> None:
         sys.exit(1)
 
     try:
-        results = run_pipeline_from_config(
-            config_path=args.config, log_level=args.log_level
-        )
+        # Logging setup vor Pipeline-Ausführung
+        setup_logging(level=args.log_level)
+
+        results = run_pipeline_from_config(config_path=args.config)
 
         if args.save_results:
             pipeline = create_pipeline_from_config(args.config)

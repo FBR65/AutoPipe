@@ -212,4 +212,4 @@ python -m autopipe run --config config.yaml --log-level DEBUG
 
 ## Lizenz
 
-GNU Affero General Public License v3.0 (AGPL-3.0)
+MIT License
